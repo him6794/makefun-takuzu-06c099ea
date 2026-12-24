@@ -156,6 +156,7 @@ class _Solver:
                 cands = self._candidates(ones, known)
                 if best is None or len(cands) < len(best[2]):
                     best = (True, r, cands)
+                    if len(cands) <= 2: return best
         for c in range(n):
             col = [grid[r][c] for r in range(n)]
             ones, known = self._line_masks(col)
@@ -163,6 +164,7 @@ class _Solver:
                 cands = self._candidates(ones, known)
                 if best is None or len(cands) < len(best[2]):
                     best = (False, c, cands)
+                    if len(cands) <= 2: return best
         return best
 
     def solve(self, grid):
