@@ -72,22 +72,47 @@ class _Solver:
     def _propagate(self, grid):
         """Fill forced cells in place; return False on contradiction."""
         n = self.n
+        full = self.full
+        # Maintain row/col (ones, known) masks incrementally.
+        row_ones = [0] * n
+        row_known = [0] * n
+        col_ones = [0] * n
+        col_known = [0] * n
+        for r in range(n):
+            o = 0; k = 0
+            for i, v in enumerate(grid[r]):
+                if v != -1:
+                    k |= 1 << i
+                    if v:
+                        o |= 1 << i
+                        col_ones[i] |= 1 << r
+                    col_known[i] |= 1 << r
+            row_ones[r] = o
+            row_known[r] = k
         done_rows = {}
         done_cols = {}
+        seen_r = {}
+        seen_c = {}
         changed = True
         while changed:
             changed = False
-            # Rows.
+            row_done_changed = False
             for r in range(n):
+                ones = row_ones[r]
+                known = row_known[r]
+                if seen_r.get(r) == (ones, known) and not row_done_changed:
+                    continue
                 row = grid[r]
-                ones, known = self._line_masks(row)
-                if known == self.full:
+                if known == full:
                     if ones not in self._pattern_set:
                         return False
                     prev = done_rows.get(ones)
                     if prev is not None and prev != r:
                         return False
+                    if done_rows.get(ones) is None:
+                        row_done_changed = True
                     done_rows[ones] = r
+                    seen_r[r] = (ones, known)
                     continue
                 cands = [p for p in self._candidates(ones, known)
                          if p not in done_rows]
@@ -98,29 +123,44 @@ class _Solver:
                 for p in cands[1:]:
                     and_m &= p
                     or_m |= p
-                unknown = self.full ^ known
+                unknown = full ^ known
                 forced1 = and_m & unknown
                 forced0 = unknown & ~or_m
                 if forced1 or forced0:
-                    for i in range(n):
-                        bit = 1 << i
-                        if forced1 & bit:
-                            row[i] = 1
-                            changed = True
-                        elif forced0 & bit:
-                            row[i] = 0
-                            changed = True
-            # Columns.
+                    f1 = forced1; f0 = forced0
+                    while f1:
+                        b = f1 & -f1; f1 ^= b
+                        i = b.bit_length() - 1
+                        row[i] = 1
+                        row_ones[r] |= b
+                        row_known[r] |= b
+                        col_ones[i] |= 1 << r
+                        col_known[i] |= 1 << r
+                        changed = True
+                    while f0:
+                        b = f0 & -f0; f0 ^= b
+                        i = b.bit_length() - 1
+                        row[i] = 0
+                        row_known[r] |= b
+                        col_known[i] |= 1 << r
+                        changed = True
+                seen_r[r] = (ones, known)
+            col_done_changed = False
             for c in range(n):
-                col = [grid[r][c] for r in range(n)]
-                ones, known = self._line_masks(col)
-                if known == self.full:
+                ones = col_ones[c]
+                known = col_known[c]
+                if seen_c.get(c) == (ones, known) and not col_done_changed:
+                    continue
+                if known == full:
                     if ones not in self._pattern_set:
                         return False
                     prev = done_cols.get(ones)
                     if prev is not None and prev != c:
                         return False
+                    if done_cols.get(ones) is None:
+                        col_done_changed = True
                     done_cols[ones] = c
+                    seen_c[c] = (ones, known)
                     continue
                 cands = [p for p in self._candidates(ones, known)
                          if p not in done_cols]
@@ -131,18 +171,28 @@ class _Solver:
                 for p in cands[1:]:
                     and_m &= p
                     or_m |= p
-                unknown = self.full ^ known
+                unknown = full ^ known
                 forced1 = and_m & unknown
                 forced0 = unknown & ~or_m
                 if forced1 or forced0:
-                    for i in range(n):
-                        bit = 1 << i
-                        if forced1 & bit:
-                            grid[i][c] = 1
-                            changed = True
-                        elif forced0 & bit:
-                            grid[i][c] = 0
-                            changed = True
+                    f1 = forced1; f0 = forced0
+                    while f1:
+                        b = f1 & -f1; f1 ^= b
+                        i = b.bit_length() - 1
+                        grid[i][c] = 1
+                        col_ones[c] |= b
+                        col_known[c] |= b
+                        row_ones[i] |= 1 << c
+                        row_known[i] |= 1 << c
+                        changed = True
+                    while f0:
+                        b = f0 & -f0; f0 ^= b
+                        i = b.bit_length() - 1
+                        grid[i][c] = 0
+                        col_known[c] |= b
+                        row_known[i] |= 1 << c
+                        changed = True
+                seen_c[c] = (ones, known)
         return True
 
     def _branch_line(self, grid):
