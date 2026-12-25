@@ -251,9 +251,9 @@ def _parse_and_solve(data):
         pos += 1
         grid = []
         for _ in range(n):
-            row = tokens[pos].decode()
+            row = tokens[pos]
             pos += 1
-            grid.append([1 if ch == "1" else 0 if ch == "0" else -1
+            grid.append([1 if ch == 49 else 0 if ch == 48 else -1
                          for ch in row])
         solver = solvers.get(n)
         if solver is None:
