@@ -114,8 +114,9 @@ class _Solver:
                     done_rows[ones] = r
                     seen_r[r] = (ones, known)
                     continue
-                cands = [p for p in self._candidates(ones, known)
-                         if p not in done_rows]
+                cands = self._candidates(ones, known)
+                if done_rows:
+                    cands = [p for p in cands if p not in done_rows]
                 if not cands:
                     return False
                 and_m = cands[0]
@@ -162,8 +163,9 @@ class _Solver:
                     done_cols[ones] = c
                     seen_c[c] = (ones, known)
                     continue
-                cands = [p for p in self._candidates(ones, known)
-                         if p not in done_cols]
+                cands = self._candidates(ones, known)
+                if done_cols:
+                    cands = [p for p in cands if p not in done_cols]
                 if not cands:
                     return False
                 and_m = cands[0]
