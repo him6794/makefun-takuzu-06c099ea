@@ -70,7 +70,7 @@ class _Solver:
         return ones, known
 
     def _propagate(self, grid):
-        """Fill forced cells in place; return False on contradiction."""
+        """Fill forced cells in place; return False, None on contradiction."""
         n = self.n
         full = self.full
         # Maintain row/col (ones, known) masks incrementally.
@@ -105,10 +105,10 @@ class _Solver:
                 row = grid[r]
                 if known == full:
                     if ones not in self._pattern_set:
-                        return False
+                        return False, None
                     prev = done_rows.get(ones)
                     if prev is not None and prev != r:
-                        return False
+                        return False, None
                     if done_rows.get(ones) is None:
                         row_done_changed = True
                     done_rows[ones] = r
@@ -118,7 +118,7 @@ class _Solver:
                 if done_rows:
                     cands = [p for p in cands if p not in done_rows]
                 if not cands:
-                    return False
+                    return False, None
                 and_m = cands[0]
                 or_m = cands[0]
                 for p in cands[1:]:
@@ -154,10 +154,10 @@ class _Solver:
                     continue
                 if known == full:
                     if ones not in self._pattern_set:
-                        return False
+                        return False, None
                     prev = done_cols.get(ones)
                     if prev is not None and prev != c:
-                        return False
+                        return False, None
                     if done_cols.get(ones) is None:
                         col_done_changed = True
                     done_cols[ones] = c
@@ -167,7 +167,7 @@ class _Solver:
                 if done_cols:
                     cands = [p for p in cands if p not in done_cols]
                 if not cands:
-                    return False
+                    return False, None
                 and_m = cands[0]
                 or_m = cands[0]
                 for p in cands[1:]:
@@ -195,13 +195,30 @@ class _Solver:
                         row_known[i] |= 1 << c
                         changed = True
                 seen_c[c] = (ones, known)
-        return True
+        return True, (row_ones, row_known, col_ones, col_known)
 
-    def _branch_line(self, grid):
+    def _branch_line(self, grid, masks=None):
         """Return (is_row, index, candidates) for the incomplete line
         with the fewest candidates (>= 2), or None if all lines are full."""
         n = self.n
         best = None
+        if masks is not None:
+            row_ones, row_known, col_ones, col_known = masks
+            for r in range(n):
+                ones, known = row_ones[r], row_known[r]
+                if known != self.full:
+                    cands = self._candidates(ones, known)
+                    if best is None or len(cands) < len(best[2]):
+                        best = (True, r, cands)
+                        if len(cands) <= 2: return best
+            for c in range(n):
+                ones, known = col_ones[c], col_known[c]
+                if known != self.full:
+                    cands = self._candidates(ones, known)
+                    if best is None or len(cands) < len(best[2]):
+                        best = (False, c, cands)
+                        if len(cands) <= 2: return best
+            return best
         for r in range(n):
             ones, known = self._line_masks(grid[r])
             if known != self.full:
@@ -221,9 +238,10 @@ class _Solver:
 
     def solve(self, grid):
         """grid: list of rows of -1/0/1. Return solved grid or None."""
-        if not self._propagate(grid):
+        ok, masks = self._propagate(grid)
+        if not ok:
             return None
-        branch = self._branch_line(grid)
+        branch = self._branch_line(grid, masks)
         if branch is None:
             return grid
         is_row, idx, cands = branch
