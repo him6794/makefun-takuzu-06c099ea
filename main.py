@@ -73,6 +73,8 @@ class _Solver:
         """Fill forced cells in place; return False, None on contradiction."""
         n = self.n
         full = self.full
+        _cand = self._candidates
+        _pset = self._pattern_set
         # Maintain row/col (ones, known) masks incrementally.
         row_ones = [0] * n
         row_known = [0] * n
@@ -104,7 +106,7 @@ class _Solver:
                     continue
                 row = grid[r]
                 if known == full:
-                    if ones not in self._pattern_set:
+                    if ones not in _pset:
                         return False, None
                     prev = done_rows.get(ones)
                     if prev is not None and prev != r:
@@ -114,7 +116,7 @@ class _Solver:
                     done_rows[ones] = r
                     seen_r[r] = (ones, known)
                     continue
-                cands = self._candidates(ones, known)
+                cands = _cand(ones, known)
                 if done_rows:
                     cands = [p for p in cands if p not in done_rows]
                 if not cands:
@@ -153,7 +155,7 @@ class _Solver:
                 if seen_c.get(c) == (ones, known) and not col_done_changed:
                     continue
                 if known == full:
-                    if ones not in self._pattern_set:
+                    if ones not in _pset:
                         return False, None
                     prev = done_cols.get(ones)
                     if prev is not None and prev != c:
@@ -163,7 +165,7 @@ class _Solver:
                     done_cols[ones] = c
                     seen_c[c] = (ones, known)
                     continue
-                cands = self._candidates(ones, known)
+                cands = _cand(ones, known)
                 if done_cols:
                     cands = [p for p in cands if p not in done_cols]
                 if not cands:
