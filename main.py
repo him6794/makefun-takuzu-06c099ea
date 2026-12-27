@@ -102,7 +102,7 @@ class _Solver:
             for r in range(n):
                 ones = row_ones[r]
                 known = row_known[r]
-                if seen_r.get(r) == (ones, known) and not row_done_changed:
+                if seen_r.get(r) == (ones | (known << n)) and not row_done_changed:
                     continue
                 row = grid[r]
                 if known == full:
@@ -114,7 +114,7 @@ class _Solver:
                     if done_rows.get(ones) is None:
                         row_done_changed = True
                     done_rows[ones] = r
-                    seen_r[r] = (ones, known)
+                    seen_r[r] = ones | (known << n)
                     continue
                 cands = _cand(ones, known)
                 if done_rows:
@@ -147,12 +147,12 @@ class _Solver:
                         row_known[r] |= b
                         col_known[i] |= 1 << r
                         changed = True
-                seen_r[r] = (ones, known)
+                seen_r[r] = ones | (known << n)
             col_done_changed = False
             for c in range(n):
                 ones = col_ones[c]
                 known = col_known[c]
-                if seen_c.get(c) == (ones, known) and not col_done_changed:
+                if seen_c.get(c) == (ones | (known << n)) and not col_done_changed:
                     continue
                 if known == full:
                     if ones not in _pset:
@@ -163,7 +163,7 @@ class _Solver:
                     if done_cols.get(ones) is None:
                         col_done_changed = True
                     done_cols[ones] = c
-                    seen_c[c] = (ones, known)
+                    seen_c[c] = ones | (known << n)
                     continue
                 cands = _cand(ones, known)
                 if done_cols:
@@ -196,7 +196,7 @@ class _Solver:
                         col_known[c] |= b
                         row_known[i] |= 1 << c
                         changed = True
-                seen_c[c] = (ones, known)
+                seen_c[c] = ones | (known << n)
         return True, (row_ones, row_known, col_ones, col_known)
 
     def _branch_line(self, grid, masks=None):
