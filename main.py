@@ -80,15 +80,16 @@ class _Solver:
         row_known = [0] * n
         col_ones = [0] * n
         col_known = [0] * n
+        _BIT = [1 << i for i in range(n)]
         for r in range(n):
             o = 0; k = 0
-            rb = 1 << r
+            rb = _BIT[r]
             for i, v in enumerate(grid[r]):
                 if v != -1:
-                    k |= 1 << i
+                    k |= _BIT[i]
                     col_known[i] |= rb
                     if v:
-                        o |= 1 << i
+                        o |= _BIT[i]
                         col_ones[i] |= rb
             row_ones[r] = o
             row_known[r] = k
