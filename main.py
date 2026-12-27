@@ -121,14 +121,24 @@ class _Solver:
                     continue
                 cands = _cand(ones, known)
                 if done_rows:
-                    cands = [p for p in cands if p not in done_rows]
-                if not cands:
-                    return False, None
-                and_m = cands[0]
-                or_m = cands[0]
-                for p in cands[1:]:
-                    and_m &= p
-                    or_m |= p
+                    first = None
+                    and_m = or_m = 0
+                    for p in cands:
+                        if p in done_rows:
+                            continue
+                        if first is None:
+                            first = p; and_m = or_m = p
+                        else:
+                            and_m &= p; or_m |= p
+                    if first is None:
+                        return False, None
+                else:
+                    if not cands:
+                        return False, None
+                    and_m = or_m = cands[0]
+                    for p in cands[1:]:
+                        and_m &= p
+                        or_m |= p
                 unknown = full ^ known
                 forced1 = and_m & unknown
                 forced0 = unknown & ~or_m
@@ -170,14 +180,24 @@ class _Solver:
                     continue
                 cands = _cand(ones, known)
                 if done_cols:
-                    cands = [p for p in cands if p not in done_cols]
-                if not cands:
-                    return False, None
-                and_m = cands[0]
-                or_m = cands[0]
-                for p in cands[1:]:
-                    and_m &= p
-                    or_m |= p
+                    first = None
+                    and_m = or_m = 0
+                    for p in cands:
+                        if p in done_cols:
+                            continue
+                        if first is None:
+                            first = p; and_m = or_m = p
+                        else:
+                            and_m &= p; or_m |= p
+                    if first is None:
+                        return False, None
+                else:
+                    if not cands:
+                        return False, None
+                    and_m = or_m = cands[0]
+                    for p in cands[1:]:
+                        and_m &= p
+                        or_m |= p
                 unknown = full ^ known
                 forced1 = and_m & unknown
                 forced0 = unknown & ~or_m
