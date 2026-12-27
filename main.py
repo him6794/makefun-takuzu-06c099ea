@@ -51,11 +51,12 @@ class _Solver:
         """Patterns consistent with known cells (known_mask marks filled
         cells, ones_mask marks the filled cells holding a 1)."""
         key = (ones_mask, known_mask)
-        hit = self._cand_cache.get(key)
+        _cc = self._cand_cache
+        hit = _cc.get(key)
         if hit is None:
             hit = [p for p in self.patterns
                    if (p & known_mask) == ones_mask]
-            self._cand_cache[key] = hit
+            _cc[key] = hit
         return hit
 
     @staticmethod
