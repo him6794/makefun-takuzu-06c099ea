@@ -82,13 +82,14 @@ class _Solver:
         col_known = [0] * n
         for r in range(n):
             o = 0; k = 0
+            rb = 1 << r
             for i, v in enumerate(grid[r]):
                 if v != -1:
                     k |= 1 << i
+                    col_known[i] |= rb
                     if v:
                         o |= 1 << i
-                        col_ones[i] |= 1 << r
-                    col_known[i] |= 1 << r
+                        col_ones[i] |= rb
             row_ones[r] = o
             row_known[r] = k
         done_rows = {}
