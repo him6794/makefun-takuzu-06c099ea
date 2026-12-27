@@ -98,6 +98,8 @@ class _Solver:
         done_cols = {}
         seen_r = {}
         seen_c = {}
+        cand_r = [None] * n
+        cand_c = [None] * n
         changed = True
         while changed:
             changed = False
@@ -119,7 +121,12 @@ class _Solver:
                     done_rows[ones] = r
                     seen_r[r] = ones | (known << n)
                     continue
-                cands = _cand(ones, known)
+                _cs = cand_r[r]
+                if _cs is not None and (_cs[1] | known) == known and (ones & _cs[1]) == _cs[0]:
+                    cands = [p for p in _cs[2] if (p & known) == ones]
+                else:
+                    cands = _cand(ones, known)
+                cand_r[r] = (ones, known, cands)
                 if done_rows:
                     first = None
                     and_m = or_m = 0
@@ -178,7 +185,12 @@ class _Solver:
                     done_cols[ones] = c
                     seen_c[c] = ones | (known << n)
                     continue
-                cands = _cand(ones, known)
+                _cs = cand_c[c]
+                if _cs is not None and (_cs[1] | known) == known and (ones & _cs[1]) == _cs[0]:
+                    cands = [p for p in _cs[2] if (p & known) == ones]
+                else:
+                    cands = _cand(ones, known)
+                cand_c[c] = (ones, known, cands)
                 if done_cols:
                     first = None
                     and_m = or_m = 0
